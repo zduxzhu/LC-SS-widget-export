@@ -135,3 +135,51 @@ jobs:
           fi
           echo "Versioned: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/LCFloatingMenu.dylib"
           echo "Latest: https://github.com/$GITHUB_REPOSITORY/releases/download/$LATEST_TAG/LCFloatingMenu.dylib"
+
+  publish_latest:
+    # Branch builds on the user's optimization fork are the automatic updater feed.
+    if: github.ref == 'refs/heads/perf/lcfloatingmenu-animation-20261128'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: LCFloatingMenu-dylib
+          path: dist
+      - name: Publish FloatingMenu automatic update feed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^#define FM_MENU_VERSION @"\([^"]*\)".*$/\1/p' LCFloatingMenu/LCFloatingMenu.m | head -n 1)"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Invalid FM_MENU_VERSION: $VERSION"
+            exit 1
+          }
+          BINARY="dist/LCFloatingMenu.dylib"
+          test -s "$BINARY"
+          NOTES="dist/latest-info.txt"
+          {
+            echo "FM_VERSION=$VERSION"
+            echo "FM_COMMIT=$GITHUB_SHA"
+            echo "FM_TAG=fm-latest"
+            echo
+            echo "Automatically built and verified from the FloatingMenu optimization branch."
+            echo "Source commit: $GITHUB_SHA"
+          } > "$NOTES"
+
+          if gh release view fm-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload fm-latest "$BINARY" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit fm-latest --repo "$GITHUB_REPOSITORY" \
+              --title "LCFloatingMenu latest ($VERSION)" \
+              --notes-file "$NOTES" --prerelease --latest=false
+          else
+            gh release create fm-latest "$BINARY" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "LCFloatingMenu latest ($VERSION)" \
+              --notes-file "$NOTES" --prerelease --latest=false
+          fi
