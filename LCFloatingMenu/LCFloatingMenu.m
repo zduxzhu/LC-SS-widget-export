@@ -3226,7 +3226,9 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
     // One outline rebuild per display frame is all a drag can show; faster input than the
     // screen would only be thrown away.
     CGFloat maximum=UIScreen.mainScreen.maximumFramesPerSecond;
-    _morphFrameTick=maximum>90?1./maximum+.0005:1./60.+.0005;
+    // Do not add a safety margin to the frame interval: at ProMotion rates it
+    // can push a valid display callback past the gate and drop an entire frame.
+    _morphFrameTick=1./MAX(60,maximum>0?maximum:60);
     return YES;
 }
 // One frame of the morph. Everything that changes with progress is set here,
