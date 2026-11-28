@@ -7253,6 +7253,8 @@ static BOOL sHasAttemptedAutoLaunch=NO;
                         if(!current) return;
                         current.checkingUpdate=NO;
                         current.updateStatusLabel.text=@"检查微珠最新发布版";
+                        if(!success && current.automaticallyOfferedVersions)
+                            [current.automaticallyOfferedVersions removeObject:release[@"version"]];
                         [current afterUpdatePrompt:progressAlert perform:^{
                             weakSelf.updateDownloadAlert=nil;
                             if(success) [weakSelf offerRestartAfterVerifiedUpdate];
