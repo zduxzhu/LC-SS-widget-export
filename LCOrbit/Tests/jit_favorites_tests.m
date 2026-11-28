@@ -115,7 +115,7 @@ int main(void) {
                 [Root(YES) stringByAppendingPathComponent:@"SharedJIT.app"] error:nil];
             Check(menu.favorites.count==3,@"uninstalled shared app is pruned from favorites on host inventory refresh");
             Check(![menu.favorites containsObject:@"shared/SharedJIT.app"],@"removed app identity is removed from persisted favorites");
-            Pin(menu,privateJIT);
+            Pin(menu,Find(menu.visibleApps,NO,@"Hidden.app"));
             Check(menu.favorites.count==4 && Notices==0,@"a slot freed by uninstall can immediately favorite another installed app");
             Check(menu.unavailableFavorites.count==0,@"complete host inventory has no stale favorites after pruning");
             CurrentID=@"test.PrivateJIT.app";
