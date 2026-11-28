@@ -2934,10 +2934,10 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
         _panPreferences=FMSnapshot.values;
         // With Reduce Motion nothing follows the finger: a long enough pull
         // opens the drawer once it is let go.
-        BOOL capsule=FMOrbHandleIsCapsule();
-        BOOL adaptive=[self usesAdaptiveDrawer];
-        _panUsesDroplet=!adaptive && !capsule && BoolPref(@"orbDropletPull",NO) && !UIAccessibilityIsReduceMotionEnabled();
-        _panUsesMorph=!adaptive && capsule && !UIAccessibilityIsReduceMotionEnabled();
+        // Dragging only repositions the floating handle. Drawer presentation is
+        // tap-driven; do not stretch the bead or reveal the panel under the finger.
+        _panUsesDroplet=NO;
+        _panUsesMorph=NO;
         [self.orb.layer removeAllAnimations];
         UIView *glass=[self.orb viewWithTag:9202];
         [glass.layer.mask removeAnimationForKey:@"fm.droplet.return"];
@@ -3096,18 +3096,10 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
             if(open) [self commitDrawerOpen];
             [self settleDrawerMorphOpen:open velocity:inwardV/_morphTravel];
         } else {
-            // === 没有抽屉跟手（减少动态效果，或抽屉造不出来）：按松手时的拉动距离判断 ===
-            CGFloat pulled=_panOriginalLeft?(p.x-_panStartPoint.x):(_panStartPoint.x-p.x);
-            if(FMDrawerShouldOpenAfterPull(pulled,FMQuietPullDistance(FMOrbScale()),inwardV,finalVerticalDist,finalTotalDist)) {
-                if(!self.isOpen) {
-                    if(_dropletPanelPrepared) [self openDrawerFromDroplet];
-                    else [self toggle];
-                }
-            } else {
-                if(_dropletPanelPrepared) [self removePanel];
-                // 微珠没有动过，只恢复自动淡化
-                [self scheduleOrbFade];
-            }
+            // A drag is never an alternate way to open the drawer. Taps remain
+            // handled by the button's normal control event.
+            if(_dropletPanelPrepared) [self removePanel];
+            [self scheduleOrbFade];
         }
     } else if(g.state==UIGestureRecognizerStateCancelled || g.state==UIGestureRecognizerStateFailed) {
         _isPanning=NO;
@@ -4317,11 +4309,7 @@ static void FMDrawAppIcon(UIView *box,NSDictionary *app,CGFloat size,BOOL curren
         settingsHold.delegate=self; // yields to the scrub lens over the app rows
         [shadow addGestureRecognizer:settingsHold];
         shadow.accessibilityHint=@"长按打开微珠菜单设置";
-        // Dragging the drawer toward its docking edge closes it with the finger.
-        UIPanGestureRecognizer *edgePan=[[UIPanGestureRecognizer alloc] initWithTarget:self
-                                                                                action:@selector(panelPan:)];
-        edgePan.delegate=self;
-        [shadow addGestureRecognizer:edgePan];
+        // Drawer resizing/closing by drag is intentionally disabled.
     }
     BOOL night=FMMenuDark();
     UIColor *shadowTint=UIColor.blackColor;
