@@ -7465,7 +7465,7 @@ static BOOL sHasAttemptedAutoLaunch=NO;
     press.minimumPressDuration=0.55;
     [versionRow addGestureRecognizer:press];
     [versionRow.heightAnchor constraintEqualToConstant:60].active=YES;
-    UIControl *autoUpdateRow=[self navigationRow:@"自动检测更新" subtitle:nil
+    UIControl *autoUpdateRow=[self navigationRow:@"自动下载并安装更新" subtitle:nil
         symbol:@"arrow.triangle.2.circlepath"
         badgeColor:[UIColor colorWithRed:52/255.0 green:199/255.0 blue:89/255.0 alpha:1.0]
         action:NULL];
@@ -7475,7 +7475,7 @@ static BOOL sHasAttemptedAutoLaunch=NO;
     autoUpdateSwitch.on=BoolPref(@"autoCheckUpdate",YES);
     autoUpdateSwitch.tag=25;
     autoUpdateSwitch.onTintColor=FMSwitchGreen();
-    autoUpdateSwitch.accessibilityLabel=@"自动检测更新";
+    autoUpdateSwitch.accessibilityLabel=@"自动下载并安装更新";
     autoUpdateSwitch.translatesAutoresizingMaskIntoConstraints=NO;
     [autoUpdateSwitch addTarget:manager action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
     [autoUpdateRow addSubview:autoUpdateSwitch];
