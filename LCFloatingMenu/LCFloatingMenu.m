@@ -3290,7 +3290,10 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
     }
     [panel viewWithTag:9204].alpha=FMSmooth((t-.1)/.5);
     self.dismissLayer.alpha=FMSmooth(t);
-    self.orb.alpha=_morphBeadAlpha*(1-FMSmooth(t/.3));
+    // The bead is replaced by the drawer while opening. On close, keep it
+    // fully hidden until finishDrawerMorph removes the panel; otherwise the
+    // bead fades in during the final morph frames and overlaps the still-visible shell.
+    self.orb.alpha=_morphOpening?_morphBeadAlpha*(1-FMSmooth(t/.3)):0;
 }
 // The drawer contents come in one after another, like the wloc dock icons:
 // the lowest first (within a row, the one nearest the wall first), then upward,
