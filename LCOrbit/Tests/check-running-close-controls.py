@@ -45,7 +45,7 @@ assert '@"roundOrb"' not in src and '@"autoFade"' not in src, "removed orb/fade 
 assert "FMDrawerMorphPath(glass.bounds,_morphBead,_morphDroplet,_morphDrawer,self.left,_morphCompact,t)" in src, "drawer must grow out of the docked bead, not slide in from offscreen"
 assert "CGRectGetMaxX(bead)-CGRectGetMaxX(rest)" in src and "CGRectGetMinX(bead)-CGRectGetMinX(rest)" in src, "drawer wall must meet the bead on its docking side"
 assert "FMSpringStep(&x,&v,_morphTarget,_morphOmega,_morphZeta,dt)" in src, "release must settle with the spring, not a fixed-duration animation"
-assert "_morphZeta=open?.68:.82;" in src, "opening must be an underdamped spring so the drawer visibly bounces"
+assert "_morphZeta=open?.86:.90;" in src, "opening and closing must use the tuned underdamped spring values"
 assert "FMRubberProgress(inwardDist/_morphTravel)" in src and "FMRubberProgress(1-outward/_morphTravel)" in src, "dragging past the end must stretch against a rubber band"
 assert "if(_morphActive) return;" in src, "a drag or settle must not be interrupted by a second toggle"
 assert "FMPopInLayer(view.layer,hidden,start)" in src and "FMPopStart(mode,index,count)" in src and "fm.pop.in" in src, "drawer contents must pop in one after another"
