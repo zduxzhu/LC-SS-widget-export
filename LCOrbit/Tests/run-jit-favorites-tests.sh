@@ -33,6 +33,8 @@ static NSUserDefaults *HostDefaults(void) { return FavoriteTestDefaults(); }
 static NSString *GuestID(void) { return FavoriteTestGuestID(); }
 static NSString *Pref(NSString *key) { return [@"test." stringByAppendingString:key]; }
 static void SetPref(NSString *key,id value) { [HostDefaults() setObject:value forKey:Pref(key)]; }
+static BOOL FMHostUI(void) { return [LCOrbitHost isHostUI]; }
+static NSArray<NSDictionary *> *InstalledAppsCached(void) { return [LCOrbitGuestService installedApps]; }
 @interface FMManager : NSObject
 @property(nonatomic,copy) NSArray<NSDictionary *> *apps;
 - (NSArray<NSDictionary *> *)visibleApps;
