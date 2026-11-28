@@ -33,8 +33,8 @@
 #ifndef FM_BUILD_COMMIT
 #define FM_BUILD_COMMIT @"unknown"
 #endif
-static NSString *const FMRepositoryURL=@"https://github.com/dompling/LC-SS-widget-export";
-static NSString *const FMUpdateAPI=@"https://api.github.com/repos/dompling/LC-SS-widget-export/releases/tags/fm-latest";
+static NSString *const FMRepositoryURL=@"https://github.com/zduxzhu/LC-SS-widget-export";
+static NSString *const FMUpdateAPI=@"https://api.github.com/repos/zduxzhu/LC-SS-widget-export/releases/tags/fm-latest";
 static NSString *const FMUpdateCacheVersion=@"LCFloatingMenu.updateIndicator.latestVersion";
 static NSString *const FMUpdateCacheTime=@"LCFloatingMenu.updateIndicator.lastAttempt";
 static NSString *const FMUpdateCacheSuccess=@"LCFloatingMenu.updateIndicator.lastSuccess";
@@ -64,7 +64,7 @@ static void FMFetchUpdateRelease(NSTimeInterval timeout,void (^completion)(NSDic
         if(![release[@"notes"] isEqualToString:@"此版本未提供更新说明。"])
             {completion(release,nil,sequence);return;}
         NSString *version=release[@"version"];
-        NSURL *notesURL=[NSURL URLWithString:[@"https://api.github.com/repos/dompling/LC-SS-widget-export/releases/tags/"
+        NSURL *notesURL=[NSURL URLWithString:[@"https://api.github.com/repos/zduxzhu/LC-SS-widget-export/releases/tags/"
             stringByAppendingString:version]];
         NSURLRequest *notesRequest=[LCOrbitGitHub requestForURL:notesURL timeout:timeout error:nil];
         if(!notesRequest) {completion(release,nil,sequence);return;}
@@ -7277,6 +7277,11 @@ static BOOL sHasAttemptedAutoLaunch=NO;
         if(!self.automaticallyOfferedVersions) self.automaticallyOfferedVersions=[NSMutableSet set];
         if([self.automaticallyOfferedVersions containsObject:version]) return;
         [self.automaticallyOfferedVersions addObject:version];
+        // Fully automatic path: once the validated release is available, download,
+        // verify, replace and sign without asking for a separate confirmation.
+        // Manual checks retain the explicit Download button below.
+        [self downloadUpdateRelease:release prompt:nil];
+        return;
     }
     NSString *message=[NSString stringWithFormat:@"%@\n\n下载后将校验、替换并自动签名微珠插件；若签名失败则恢复旧插件。签名成功后会提示并在约 3 秒后自动重启 LC，可选择稍后重启。",release[@"notes"]];
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"发现微珠新版本 v%@",version]
@@ -7507,7 +7512,7 @@ static BOOL sHasAttemptedAutoLaunch=NO;
         [access.heightAnchor constraintEqualToConstant:60].active=YES;
     }
     UIControl *repository=[self navigationRow:@"GitHub 仓库"
-        subtitle:@"github.com/dompling/LC-SS-widget-export"
+        subtitle:@"github.com/zduxzhu/LC-SS-widget-export"
         symbol:@"link.circle.fill"
         badgeColor:[UIColor colorWithRed:0/255.0 green:122/255.0 blue:255/255.0 alpha:1.0]
         action:@selector(openRepository)];
