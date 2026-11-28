@@ -3472,10 +3472,12 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
         [self finishDrawerMorph];
         return;
     }
-    // Opening is the dock's springy one (response .46 s, damping .68); closing is
-    // firmer (.40 s, .82) so it does not hang around after the bead is back.
-    _morphOmega=2*M_PI/(open?.46:.40);
-    _morphZeta=open?.68:.82;
+    // Keep the bead-to-drawer settle in step with the short, controlled
+    // UIKit-style entrance used by the drawer slide: quick arrival, one restrained
+    // rebound, and no long tail after the shell reaches its docking edge.
+    // Opening: response .36 s / damping .86. Closing: .32 s / .90.
+    _morphOmega=2*M_PI/(open?.36:.32);
+    _morphZeta=open?.86:.90;
     _morphTick=0;
     _morphElapsed=0;
     _panelDragLive=NO;
