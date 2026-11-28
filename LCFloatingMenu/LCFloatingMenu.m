@@ -3249,7 +3249,10 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
     BOOL changed=t!=_morphShownT || !clip.path;
     if(changed && (ends || !clip.path || _morphShownT<=1e-4)) {
         fresh=YES;
-    } else if(changed && CACurrentMediaTime()-_morphFrameAt>=_morphFrameTick) {
+    } else if(changed && (!_morphDragging || CACurrentMediaTime()-_morphFrameAt>=_morphFrameTick)) {
+        // A spring settle is already driven by CADisplayLink. Rebuild its outline on
+        // every displayed frame so the mask and panel transform never run at different
+        // effective rates; keep the throttle only for high-frequency finger input.
         fresh=YES;
     }
     if(fresh) {
