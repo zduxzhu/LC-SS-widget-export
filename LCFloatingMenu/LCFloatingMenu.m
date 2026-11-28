@@ -3276,6 +3276,10 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
     // Stretch about the docking wall: scaling about the center moves the wall
     // too, so the center slides back by half the added width.
     panel.transform=CGAffineTransformMakeScale(_morphScale*(along+owed),_morphScale);
+    // The custom shadow follows the morph outline, but its opacity must also
+    // collapse with the drawer. Leaving the captured panel shadow untouched
+    // creates a faint full-size ghost during the final frames of closing.
+    panel.layer.shadowOpacity=_morphShadow*FMSmooth(t/.5);
     CGFloat slide=(self.left?1:-1)*owed*CGRectGetWidth(glass.bounds)*_morphScale*.5;
     panel.center=CGPointMake(_morphRestCenter.x+_morphShift.x*(1-t)+slide,_morphRestCenter.y+_morphShift.y*(1-t));
     [CATransaction commit];
