@@ -5,7 +5,7 @@ run-name: FloatingMenu ${{ github.ref_type == 'tag' && 'release' || 'build' }} -
 # A semantic-version tag is pushed only when a formal release is requested.
 on:
   push:
-    branches: [lcss-original, feat/uikit-guest-safe-area, perf/lcfloatingmenu-animation-20261128, fix/orb-wake-only-on-overlay-touch-20261128]
+    branches: [lcss-original, feat/uikit-guest-safe-area, perf/lcfloatingmenu-animation-20261128, fix/orb-wake-only-on-overlay-touch-20261128, fix/staggered-menu-initial-flash-20261128]
     tags:
       - '*.*.*'
     paths:
@@ -138,7 +138,7 @@ jobs:
 
   publish_latest:
     # Branch builds on the user's optimization fork are the automatic updater feed.
-    if: contains(fromJSON('["perf/lcfloatingmenu-animation-20261128","fix/orb-wake-only-on-overlay-touch-20261128"]'), github.ref_name)
+    if: contains(fromJSON('["perf/lcfloatingmenu-animation-20261128","fix/orb-wake-only-on-overlay-touch-20261128","fix/staggered-menu-initial-flash-20261128"]'), github.ref_name)
     needs: build
     runs-on: ubuntu-latest
     permissions:
