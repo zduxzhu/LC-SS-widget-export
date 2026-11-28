@@ -6910,6 +6910,15 @@ static BOOL sHasAttemptedAutoLaunch=NO;
         [self showMessage:@"暂不可切换" details:detail];
         return;
     }
+    // Multitasking keeps other tasks alive, so switching between apps is
+    // an immediate operation. The confirmation preference applies only to
+    // classic single-task switching, where the current guest may be terminated.
+    if([LCOrbitMultitask isEnabled]) {
+        [LCOrbitTaskSwitcher cancelDockLaunch:dockToken];
+        if([app[@"builtin"] boolValue]) [self openBuiltinSideStore];
+        else [self launchApp:app];
+        return;
+    }
     if([app[@"builtin"] boolValue]) {
         [self confirmTitle:@"切换到 SideStore？" action:^{ [self openBuiltinSideStore]; }];
         return;
