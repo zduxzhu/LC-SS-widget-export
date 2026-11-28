@@ -26,6 +26,7 @@ header='''#import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 @class UIControl;
 #import "LCOrbitGuestService.h"
+#import "LCOrbitHost.h"
 extern NSUserDefaults *FavoriteTestDefaults(void);
 extern NSString *FavoriteTestGuestID(void);
 extern void FavoriteTestNotice(void);
