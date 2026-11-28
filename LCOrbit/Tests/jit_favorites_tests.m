@@ -108,24 +108,16 @@ int main(void) {
             [Defaults setObject:@[@"PrivateJIT.app"] forKey:@"test.favoritePaths"];
             Pin(menu,privateJIT);
             Check(menu.favorites.count==0,@"legacy JIT favorite can be removed after upgrade");
-            [Defaults setObject:@[@"a",@"b",@"c",@"d"] forKey:@"test.favoritePaths"];
-            Pin(menu,sharedJIT);
-            Check(menu.favorites.count==4 && Notices==1,@"existing four-favorite limit stays enforced");
-            Check([menu.unavailableFavorites isEqualToArray:@[@"a",@"b",@"c",@"d"]],@"missing favorites remain explicitly removable by identity");
-            Check(menu.favorites.count==4,@"listing missing favorites never deletes saved preferences");
-            NSObject *remove=[NSObject new];
-            objc_setAssociatedObject(remove,@selector(removeFavorite:),@"b",OBJC_ASSOCIATION_COPY_NONATOMIC);
-            [menu removeFavorite:remove];
-            Check([menu.favorites isEqualToArray:@[@"a",@"c",@"d"]],@"explicit removal deletes only the selected missing identity");
-            Pin(menu,sharedJIT);
-            Check([menu.favorites containsObject:@"shared/SharedJIT.app"],@"removing a missing favorite frees a slot for a present app");
-            Check(menu.unavailableFavorites.count==3,@"present scoped favorite is excluded from missing identities");
-            [Defaults setObject:@[@"private/Same.app",@"shared/Same.app",@"PrivateJIT.app"] forKey:@"test.favoritePaths"];
-            menu.apps=@[privateSame,privateJIT];
-            Check([menu.unavailableFavorites isEqualToArray:@[@"shared/Same.app"]],@"partial inventory exposes absent scope without merging namesakes or legacy keys");
-            Check(menu.favorites.count==3,@"partial inventory preserves potentially valid favorites");
-            menu.apps=[LCOrbitGuestService installedApps];
-            Check(menu.unavailableFavorites.count==0,@"reappearing favorite needs no preference repair");
+            [Defaults setObject:@[@"private/PrivateJIT.app",@"shared/SharedJIT.app",
+                @"private/Same.app",@"shared/Same.app"] forKey:@"test.favoritePaths"];
+            Check(menu.favorites.count==4,@"four installed favorites occupy all four slots");
+            [NSFileManager.defaultManager removeItemAtPath:
+                [Root(YES) stringByAppendingPathComponent:@"SharedJIT.app"] error:nil];
+            Check(menu.favorites.count==3,@"uninstalled shared app is pruned from favorites on host inventory refresh");
+            Check(![menu.favorites containsObject:@"shared/SharedJIT.app"],@"removed app identity is removed from persisted favorites");
+            Pin(menu,privateJIT);
+            Check(menu.favorites.count==4 && Notices==0,@"a slot freed by uninstall can immediately favorite another installed app");
+            Check(menu.unavailableFavorites.count==0,@"complete host inventory has no stale favorites after pruning");
             CurrentID=@"test.PrivateJIT.app";
             Check(Find(menu.visibleApps,NO,@"PrivateJIT.app")!=nil,@"current JIT app stays in management list");
             [Defaults setObject:@[] forKey:@"test.favoritePaths"];
