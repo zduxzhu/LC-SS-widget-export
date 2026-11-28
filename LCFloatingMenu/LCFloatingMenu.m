@@ -3284,9 +3284,14 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
     _popRevealed=reveal;
     if(reveal) _popStarted=YES;
     if(flipped) {
+        // Install the item animations while their common content container is
+        // still transparent. Revealing the container first lets Core Animation
+        // present one frame of the model-layer final state (all icons visible)
+        // before the backwards-filled pop animations take effect. This affects
+        // both staggered and simultaneous entrance modes.
+        [self popContent:reveal];
         for(UIView *child in FMGlassContent(glass).subviews)
             if(child.tag!=9217 && child.tag!=9231) child.alpha=_popStarted?1:0;
-        [self popContent:reveal];
     }
     [panel viewWithTag:9204].alpha=FMSmooth((t-.1)/.5);
     self.dismissLayer.alpha=FMSmooth(t);
