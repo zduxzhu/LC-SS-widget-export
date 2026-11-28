@@ -29,7 +29,7 @@
 
 // Semantic version is maintained here; the exact source commit is embedded
 // automatically by LCOrbit/Build/build.sh for reliable update comparison.
-#define FM_MENU_VERSION @"1.0.55"
+#define FM_MENU_VERSION @"1.0.56"
 #ifndef FM_BUILD_COMMIT
 #define FM_BUILD_COMMIT @"unknown"
 #endif
@@ -3372,6 +3372,10 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
         [self removePanel];
         return NO;
     }
+    // The drawer is already attached to the overlay. Hide its contents before
+    // the first composited frame so the stagger cannot flash the final layout.
+    if(FMPopMode()!=2 && !UIAccessibilityIsReduceMotionEnabled())
+        [self setDrawerContentsHidden:YES inPanel:self.panel];
     _morphActive=YES;_morphDragging=YES;_morphOpening=YES;_morphFromBead=YES;
     _morphBeadAlpha=1;
     _popRevealed=NO;_popStarted=NO;
@@ -3447,7 +3451,10 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
     // with no animation at all, making all three pop-in settings look alike.
     if(![self prepareDrawerMorph]) {
         if(!open) { [self draw]; return; }
-        // Land the drawer in its final state, then let the items pop in from it.
+        // Even without a bead morph, start from a genuinely empty drawer.
+        // Otherwise the final app list is visible for one frame before its
+        // backwards-filled stagger animation is installed.
+        [self setDrawerContentsHidden:YES inPanel:self.panel];
         _morphOpening=YES;_morphTarget=1;_morphFromBead=NO;_morphActive=NO;
         _popRevealed=YES;_popStarted=YES;
         [self popContent:YES];
@@ -3455,6 +3462,11 @@ static CGFloat FMDropletPullDistance(CGFloat inward,CGFloat scale) {
         return;
     }
     _morphFromBead=NO;
+    // Hide before the first display frame, not at the later 42% reveal gate.
+    // applyMorphProgress will restore the container immediately before it
+    // installs the per-item animations.
+    if(open && FMPopMode()!=2 && !UIAccessibilityIsReduceMotionEnabled())
+        [self setDrawerContentsHidden:YES inPanel:self.panel];
     // Opening starts with the contents hidden; closing starts with them out.
     _popRevealed=!open;_popStarted=!open;
     [self.overlayView bringSubviewToFront:self.orb];
