@@ -29,7 +29,7 @@
 
 // Semantic version is maintained here; the exact source commit is embedded
 // automatically by LCOrbit/Build/build.sh for reliable update comparison.
-#define FM_MENU_VERSION @"1.0.53"
+#define FM_MENU_VERSION @"1.0.54"
 #ifndef FM_BUILD_COMMIT
 #define FM_BUILD_COMMIT @"unknown"
 #endif
@@ -6914,6 +6914,15 @@ static BOOL sHasAttemptedAutoLaunch=NO;
     // an immediate operation. The confirmation preference applies only to
     // classic single-task switching, where the current guest may be terminated.
     if([LCOrbitMultitask isEnabled]) {
+        [LCOrbitTaskSwitcher cancelDockLaunch:dockToken];
+        if([app[@"builtin"] boolValue]) [self openBuiltinSideStore];
+        else [self launchApp:app];
+        return;
+    }
+    // There is nothing to confirm on the first launch from the LiveContainer
+    // host. Confirmation is only meaningful when this process is hosting a
+    // currently running Guest that a classic single-task switch will replace.
+    if(!GuestInfo()) {
         [LCOrbitTaskSwitcher cancelDockLaunch:dockToken];
         if([app[@"builtin"] boolValue]) [self openBuiltinSideStore];
         else [self launchApp:app];
