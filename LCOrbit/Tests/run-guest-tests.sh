@@ -22,8 +22,10 @@ header='''#import <Foundation/Foundation.h>
 #import "LCOrbitGuestService.h"
 #import "LCOrbitMultitask.h"
 extern NSString *OrbitTestGuestID(void);
+extern NSDictionary *OrbitTestGuestInfo(void);
 extern NSUserDefaults *OrbitTestDefaults(void);
 static NSString *GuestID(void) { return OrbitTestGuestID(); }
+static NSDictionary *GuestInfo(void) { return OrbitTestGuestInfo(); }
 static NSUserDefaults *HostDefaults(void) { return OrbitTestDefaults(); }
 static NSString *Pref(NSString *key) { return [@"test." stringByAppendingString:key]; }
 @interface LCOrbitTaskSwitcher : NSObject
