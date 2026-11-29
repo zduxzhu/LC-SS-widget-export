@@ -16,6 +16,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)automaticSyncEnabled;
 + (void)setAutomaticSyncEnabled:(BOOL)enabled;
 + (BOOL)setAutomaticSyncEnabled:(BOOL)enabled error:(NSError * _Nullable * _Nullable)error;
+// Synchronous host-side mirror of enabled global tweaks for the built-in SideStore process.
++ (NSString *)syncGlobalTweaksForSideStore;
 // Synchronous, serialized with manual sharing. Empty report means no work.
 + (NSString *)syncAutomaticallyIfNeeded;
 // Batch manage explicitly selected, validated names. share=NO revokes only shared copies.
