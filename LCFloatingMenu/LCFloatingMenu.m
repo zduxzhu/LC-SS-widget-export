@@ -289,7 +289,7 @@ static void FMRememberOpenedApp(NSDictionary *app) {
 // File work stays off the UI thread. Launch waits for sharing so the next
 // shared Guest sees the updated dylib rather than racing the copy.
 static void FMSyncSharedTweaks(void (^completion)(void)) {
-    if(!FMHostUI() || ![LCOrbitTweakSync automaticSyncEnabled]) {
+    if(!FMHostUI()) {
         if(completion) completion();
         return;
     }
@@ -297,7 +297,12 @@ static void FMSyncSharedTweaks(void (^completion)(void)) {
     static dispatch_once_t once;
     dispatch_once(&once,^{queue=dispatch_queue_create("LCOrbit.automatic-sharing",DISPATCH_QUEUE_SERIAL);});
     dispatch_async(queue,^{
-        [LCOrbitTweakSync syncAutomaticallyIfNeeded];
+        // SideStore runs in a separate LiveProcess sandbox. Mirror enabled global
+        // tweaks into its dedicated App Group folder without per-plugin opt-in.
+        NSString *report=[LCOrbitTweakSync syncGlobalTweaksForSideStore];
+        if(report.length) FMLog(@"sidestore-global-tweaks",report);
+        if([LCOrbitTweakSync automaticSyncEnabled])
+            [LCOrbitTweakSync syncAutomaticallyIfNeeded];
         if(completion) dispatch_async(dispatch_get_main_queue(),completion);
     });
 }
