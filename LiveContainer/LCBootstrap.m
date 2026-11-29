@@ -344,8 +344,14 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
 
     // Setup tweak loader
     NSString *tweakFolder = nil;
-    if (isSharedBundle) {
-        tweakFolder = [appGroupFolder.path  stringByAppendingPathComponent:@"Tweaks"];
+    // A SideStore launched from a LiveProcess runs in the extension context.
+    // It cannot reliably read the host app's private Documents/Tweaks folder,
+    // so use the App Group copy for global tweaks in this path.
+    if (isSharedBundle || (isLiveProcess && isSideStore)) {
+        if (!appGroupFolder) {
+            appGroupFolder = [[LCSharedUtils appGroupPath] URLByAppendingPathComponent:@"LiveContainer"];
+        }
+        tweakFolder = [appGroupFolder.path stringByAppendingPathComponent:@"Tweaks"];
     } else {
         tweakFolder = [docPath stringByAppendingPathComponent:@"Tweaks"];
     }
