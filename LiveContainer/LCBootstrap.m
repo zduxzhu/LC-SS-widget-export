@@ -351,7 +351,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         if (!appGroupFolder) {
             appGroupFolder = [[LCSharedUtils appGroupPath] URLByAppendingPathComponent:@"LiveContainer"];
         }
-        tweakFolder = [appGroupFolder.path stringByAppendingPathComponent:@"Tweaks"];
+        tweakFolder = [appGroupFolder.path stringByAppendingPathComponent:@"SideStoreTweaks"];
     } else {
         tweakFolder = [docPath stringByAppendingPathComponent:@"Tweaks"];
     }
