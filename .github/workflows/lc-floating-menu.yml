@@ -5,7 +5,7 @@ run-name: FloatingMenu ${{ github.ref_type == 'tag' && 'release' || 'build' }} -
 # A semantic-version tag is pushed only when a formal release is requested.
 on:
   push:
-    branches: [lcss-original, feat/uikit-guest-safe-area, perf/lcfloatingmenu-animation-20261128, fix/orb-wake-only-on-overlay-touch-20261128, fix/staggered-menu-initial-flash-20261128, fix/settings-close-keeps-drawer-closed-20261129]
+    branches: [lcss-original, feat/uikit-guest-safe-area, perf/lcfloatingmenu-animation-20261128, fix/orb-wake-only-on-overlay-touch-20261128, fix/staggered-menu-initial-flash-20261128, fix/settings-close-keeps-drawer-closed-20261129, fix/settings-return-previous-menu-state-20261129]
     tags:
       - '*.*.*'
     paths:
