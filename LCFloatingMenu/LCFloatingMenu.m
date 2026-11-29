@@ -5381,7 +5381,6 @@ static void FMDrawAppIcon(UIView *box,NSDictionary *app,CGFloat size,BOOL curren
     self.panel=nil;
     self.dismissLayer=nil;
     self.isOpen=NO;
-    self.settingsReturnMenuOpen=NO;
 }
 - (void)openDIY { [self openSettings]; }
 - (void)openPerApp { [self openSettings]; }
