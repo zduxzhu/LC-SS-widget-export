@@ -26,6 +26,9 @@
 #import <math.h>
 #import <stdlib.h>
 #import <string.h>
+#import <sys/stat.h>
+#import <stdio.h>
+#import <errno.h>
 
 // Semantic version is maintained here; the exact source commit is embedded
 // automatically by LCOrbit/Build/build.sh for reliable update comparison.
@@ -300,6 +303,48 @@ static void FMSyncSharedTweaks(void (^completion)(void)) {
         [LCOrbitTweakSync syncAutomaticallyIfNeeded];
         if(completion) dispatch_async(dispatch_get_main_queue(),completion);
     });
+}
+
+// Copy the explicitly shared SideStore translator into the private global
+// tweak folder used by the built-in SideStore process launched from a Guest.
+// LC_HOME_PATH is captured by LiveContainer before it replaces HOME with the
+// selected Guest container, so this resolves the same Documents/Tweaks path
+// that LCBootstrap assigns to LC_GLOBAL_TWEAKS_FOLDER for a local SideStore.
+static NSString *FMSyncSharedSideStoreTranslator(void) {
+    const char *home=getenv("LC_HOME_PATH");
+    NSString *group=[LCOrbitHost appGroupPath];
+    if(!home || !home[0] || !group.length)
+        return @"跳过：无法取得 LiveContainer 主目录或 App Group 目录";
+    NSString *name=@"SideStoreTranslator.dylib";
+    NSString *source=[[group stringByAppendingPathComponent:@"LiveContainer/Tweaks"] stringByAppendingPathComponent:name];
+    NSString *target=[[[NSString stringWithUTF8String:home] stringByAppendingPathComponent:@"Documents/Tweaks"] stringByAppendingPathComponent:name];
+    struct stat sourceStat;
+    if(lstat(source.fileSystemRepresentation,&sourceStat)!=0 || !S_ISREG(sourceStat.st_mode))
+        return @"跳过：共享目录中没有启用的 SideStoreTranslator.dylib";
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSError *error=nil;
+    NSString *targetRoot=target.stringByDeletingLastPathComponent;
+    if(![fm createDirectoryAtPath:targetRoot withIntermediateDirectories:YES attributes:nil error:&error])
+        return [NSString stringWithFormat:@"失败：无法创建 SideStore 插件目录（%@）",error.localizedDescription?:@"未知错误"];
+    struct stat targetStat;
+    BOOL targetExists=lstat(target.fileSystemRepresentation,&targetStat)==0;
+    if(targetExists && !S_ISREG(targetStat.st_mode))
+        return @"失败：目标插件路径不是普通文件，拒绝覆盖";
+    if(targetExists && [fm contentsEqualAtPath:source andPath:target])
+        return @"无需复制：目标文件与共享插件一致";
+    NSString *temporary=[targetRoot stringByAppendingPathComponent:
+        [NSString stringWithFormat:@".SideStoreTranslator.%@.tmp",NSUUID.UUID.UUIDString]];
+    if(![fm copyItemAtPath:source toPath:temporary error:&error] ||
+       ![fm contentsEqualAtPath:source andPath:temporary]) {
+        [fm removeItemAtPath:temporary error:nil];
+        return [NSString stringWithFormat:@"失败：复制或校验未通过（%@）",error.localizedDescription?:@"文件内容不一致"];
+    }
+    if(rename(temporary.fileSystemRepresentation,target.fileSystemRepresentation)!=0) {
+        int code=errno;
+        [fm removeItemAtPath:temporary error:nil];
+        return [NSString stringWithFormat:@"失败：无法原子替换目标文件（errno=%d）",code];
+    }
+    return @"成功：已将共享汉化插件复制并校验到 SideStore 插件目录";
 }
 
 // Local diagnostics: bounded rotation, no app content, certificates or secrets.
@@ -6755,14 +6800,25 @@ static BOOL sHasAttemptedAutoLaunch=NO;
 }
 - (void)openBuiltinSideStore {
     [self persistAppsScroll];
-    NSError *error=nil;
-    if(![LCOrbitGuestService launchBuiltInSideStoreWithError:&error]) {
-        FMLog(@"sidestore-failed",error.domain?:@"unknown");
-        NSString *title=error.code==LCOrbitGuestErrorSideStoreMissing?@"SideStore 不可用":@"切换失败";
-        [self showMessage:title details:error.localizedDescription?:@"SideStore 启动失败"];
-        return;
-    }
-    FMLog(@"sidestore-launch",@"one-shot builtinSideStore selected token");
+    void (^launch)(void)=^{
+        NSError *error=nil;
+        if(![LCOrbitGuestService launchBuiltInSideStoreWithError:&error]) {
+            FMLog(@"sidestore-failed",error.domain?:@"unknown");
+            NSString *title=error.code==LCOrbitGuestErrorSideStoreMissing?@"SideStore 不可用":@"切换失败";
+            [self showMessage:title details:error.localizedDescription?:@"SideStore 启动失败"];
+            return;
+        }
+        FMLog(@"sidestore-launch",@"one-shot builtinSideStore selected token");
+    };
+    if(FMHostUI()) { launch(); return; }
+    // Finish the small, verified file copy before handing control to LiveProcess.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+        NSString *report=FMSyncSharedSideStoreTranslator();
+        dispatch_async(dispatch_get_main_queue(),^{
+            FMLog(@"sidestore-translator-sync",report);
+            launch();
+        });
+    });
 }
 - (void)compactReturnHome {
     // Compact mode has one explicit Home action. Never treat it as a
