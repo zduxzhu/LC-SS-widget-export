@@ -29,7 +29,7 @@
 
 // Semantic version is maintained here; the exact source commit is embedded
 // automatically by LCOrbit/Build/build.sh for reliable update comparison.
-#define FM_MENU_VERSION @"1.0.59"
+#define FM_MENU_VERSION @"1.0.58"
 #ifndef FM_BUILD_COMMIT
 #define FM_BUILD_COMMIT @"unknown"
 #endif
@@ -2109,7 +2109,6 @@ static void FMPopItems(NSArray<NSDictionary *> *items,NSArray<UIView *> *divider
 @property(nonatomic,assign) CGFloat orbY;
 @property(nonatomic,assign) BOOL left;
 @property(nonatomic,assign) BOOL isOpen;
-@property(nonatomic,assign) BOOL settingsReturnMenuOpen;
 @property(nonatomic,strong) NSTimer *orbFadeTimer;
 @property(nonatomic,assign) BOOL orbFaded;
 @property(nonatomic,assign) CGFloat orbNormalAlpha;
@@ -5053,9 +5052,6 @@ static void FMDrawAppIcon(UIView *box,NSDictionary *app,CGFloat size,BOOL curren
     // The Guest is still running, but its window must not receive any taps
     // while native navigation is open. This is a separate opaque UIWindow.
     [self persistAppsScroll];
-    // Remember the exact menu state before replacing the overlay with Settings.
-    // Long-pressing the docked orb enters with NO; tapping Settings in the drawer enters with YES.
-    self.settingsReturnMenuOpen=self.isOpen;
     self.page=@"settings";
     self.isOpen=NO;
     [self removePanel];
@@ -5119,11 +5115,8 @@ static void FMDrawAppIcon(UIView *box,NSDictionary *app,CGFloat size,BOOL curren
         }
     }
     self.page=@"apps";
-    // Restore the menu state that was active when Settings was opened.
-    // draw() rebuilds the legacy panel or Adaptive Drawer as appropriate.
-    BOOL restoreMenuOpen=self.settingsReturnMenuOpen;
-    self.settingsReturnMenuOpen=NO;
-    self.isOpen=visible && restoreMenuOpen;
+    // Returning from Settings restores the docked orb; never reopen the drawer.
+    self.isOpen=NO;
     self.apps=InstalledAppsCached();
     if(visible) { [self rememberCurrentApp]; [self loadAppsScroll]; }
     FMLog(@"settings-close",FMHostUI()?@"lc-host-foreground":@"guest-foreground");
