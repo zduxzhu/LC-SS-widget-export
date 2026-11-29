@@ -111,6 +111,51 @@ static BOOL SyncError(NSError **error,NSString *message) {
         return report;
     }
 }
++ (NSString *)syncGlobalTweaksForSideStore {
+    @synchronized(self) {
+        if(![LCOrbitHost isHostUI]) return @"";
+        NSString *privateRoot=HostTweaksPath();
+        NSString *sharedRoot=[[[LCOrbitHost appGroupPath] stringByAppendingPathComponent:@"LiveContainer"] stringByAppendingPathComponent:@"SideStoreTweaks"];
+        if(!privateRoot.length || !sharedRoot.length) return @"SideStore 全局插件目录不可用。";
+        NSFileManager *fm=NSFileManager.defaultManager;
+        NSArray<NSString *> *entries=[fm contentsOfDirectoryAtPath:privateRoot error:nil]?:@[];
+        NSMutableSet<NSString *> *wanted=[NSMutableSet set];
+        for(NSString *name in entries) {
+            if(!ManageableName(name)) continue;
+            NSString *source=[privateRoot stringByAppendingPathComponent:name];
+            if(RegularFile(source)) [wanted addObject:name];
+        }
+        NSError *directoryError=nil;
+        if(![fm createDirectoryAtPath:sharedRoot withIntermediateDirectories:YES attributes:nil error:&directoryError])
+            return [NSString stringWithFormat:@"SideStore 全局插件目录创建失败：%@",directoryError.localizedDescription?:@"未知错误"];
+        NSUInteger copied=0,removed=0,failed=0;
+        for(NSString *name in wanted) {
+            NSString *source=[privateRoot stringByAppendingPathComponent:name];
+            NSString *destination=[sharedRoot stringByAppendingPathComponent:name];
+            if(RegularFile(destination) && [fm contentsEqualAtPath:source andPath:destination]) continue;
+            if(ExistsWithoutFollowingLinks(destination) && !RegularFile(destination)) { failed++; continue; }
+            NSString *temporary=[sharedRoot stringByAppendingPathComponent:
+                [NSString stringWithFormat:@".%@.%@.tmp",name,NSUUID.UUID.UUIDString]];
+            if(![fm copyItemAtPath:source toPath:temporary error:nil] ||
+               ![fm contentsEqualAtPath:source andPath:temporary] ||
+               rename(temporary.fileSystemRepresentation,destination.fileSystemRepresentation)!=0) {
+                [fm removeItemAtPath:temporary error:nil];
+                failed++;
+                continue;
+            }
+            copied++;
+        }
+        // This dedicated directory is owned by the SideStore mirror. Remove stale
+        // regular plugin copies so disabled/deleted global tweaks cannot keep loading.
+        for(NSString *name in [fm contentsOfDirectoryAtPath:sharedRoot error:nil]?:@[]) {
+            if(!ManageableName(name) || [wanted containsObject:name]) continue;
+            NSString *stale=[sharedRoot stringByAppendingPathComponent:name];
+            if(RegularFile(stale) && unlink(stale.fileSystemRepresentation)==0) removed++;
+        }
+        return [NSString stringWithFormat:@"SideStore 全局插件镜像：更新 %lu，清理 %lu，失败 %lu",
+            (unsigned long)copied,(unsigned long)removed,(unsigned long)failed];
+    }
+}
 + (NSArray<NSDictionary *> *)pluginInventory {
     if(![LCOrbitHost isHostUI]) return @[];
     NSString *privateRoot=HostTweaksPath(), *sharedRoot=SharedTweakRoot();
