@@ -26,6 +26,8 @@
 #import <math.h>
 #import <stdlib.h>
 #import <string.h>
+#import <sys/stat.h>
+#import <unistd.h>
 
 // Semantic version is maintained here; the exact source commit is embedded
 // automatically by LCOrbit/Build/build.sh for reliable update comparison.
@@ -286,8 +288,66 @@ static void FMRememberOpenedApp(NSDictionary *app) {
 }
 
 
-// File work stays off the UI thread. Launch waits for sharing so the next
-// shared Guest sees the updated dylib rather than racing the copy.
+// SideStore's LiveProcess reads its dedicated App Group directory. Only
+// plugins the user explicitly shared are copied there; private global tweaks
+// must never be injected into SideStore implicitly.
+static BOOL FMRegularTweakFile(NSString *path) {
+    struct stat st;
+    return path.length && lstat(path.fileSystemRepresentation,&st)==0 && S_ISREG(st.st_mode);
+}
+static BOOL FMManageableTweakName(NSString *name) {
+    return name.length && [name isEqualToString:name.lastPathComponent] &&
+        ![name hasPrefix:@"."] && [name hasSuffix:@".dylib"] &&
+        ![name isEqualToString:@"TweakLoader.dylib"];
+}
+static NSString *FMSyncExplicitlySharedTweaksForSideStore(void) {
+    NSString *group=[LCOrbitHost appGroupPath];
+    if(!group.length) return @"SideStore 共享插件目录不可用。";
+    NSString *container=[group stringByAppendingPathComponent:@"LiveContainer"];
+    NSString *sharedRoot=[container stringByAppendingPathComponent:@"Tweaks"];
+    NSString *sideStoreRoot=[container stringByAppendingPathComponent:@"SideStoreTweaks"];
+    NSFileManager *fm=NSFileManager.defaultManager;
+    NSError *error=nil;
+    if(![fm createDirectoryAtPath:sideStoreRoot withIntermediateDirectories:YES attributes:nil error:&error])
+        return [NSString stringWithFormat:@"SideStore 共享目录创建失败：%@",error.localizedDescription?:@"未知错误"];
+    NSArray<NSString *> *entries=[fm contentsOfDirectoryAtPath:sharedRoot error:nil]?:@[];
+    NSMutableSet<NSString *> *wanted=[NSMutableSet set];
+    NSUInteger copied=0,removed=0,failed=0;
+    for(NSString *name in entries) {
+        if(!FMManageableTweakName(name)) continue;
+        NSString *source=[sharedRoot stringByAppendingPathComponent:name];
+        if(!FMRegularTweakFile(source)) continue;
+        [wanted addObject:name];
+        NSString *destination=[sideStoreRoot stringByAppendingPathComponent:name];
+        if(FMRegularTweakFile(destination) && [fm contentsEqualAtPath:source andPath:destination]) continue;
+        struct stat existing;
+        if(lstat(destination.fileSystemRepresentation,&existing)==0 && !S_ISREG(existing.st_mode)) {
+            failed++;
+            continue;
+        }
+        NSString *temporary=[sideStoreRoot stringByAppendingPathComponent:
+            [NSString stringWithFormat:@".%@.%@.tmp",name,NSUUID.UUID.UUIDString]];
+        if(![fm copyItemAtPath:source toPath:temporary error:nil] ||
+           ![fm contentsEqualAtPath:source andPath:temporary] ||
+           rename(temporary.fileSystemRepresentation,destination.fileSystemRepresentation)!=0) {
+            [fm removeItemAtPath:temporary error:nil];
+            failed++;
+            continue;
+        }
+        copied++;
+    }
+    // Remove stale copies only from this dedicated mirror, never from the
+    // user's shared Tweaks directory or the TweakLoader symlink.
+    for(NSString *name in [fm contentsOfDirectoryAtPath:sideStoreRoot error:nil]?:@[]) {
+        if(!FMManageableTweakName(name) || [wanted containsObject:name]) continue;
+        NSString *stale=[sideStoreRoot stringByAppendingPathComponent:name];
+        if(FMRegularTweakFile(stale) && unlink(stale.fileSystemRepresentation)==0) removed++;
+    }
+    return [NSString stringWithFormat:@"SideStore 手动共享插件同步：更新 %lu，清理 %lu，失败 %lu",
+        (unsigned long)copied,(unsigned long)removed,(unsigned long)failed];
+}
+// File work stays off the UI thread. Launch waits until the explicitly shared
+// plugin copies are ready before switching to SideStore.
 static void FMSyncSharedTweaks(void (^completion)(void)) {
     if(!FMHostUI()) {
         if(completion) completion();
@@ -297,9 +357,7 @@ static void FMSyncSharedTweaks(void (^completion)(void)) {
     static dispatch_once_t once;
     dispatch_once(&once,^{queue=dispatch_queue_create("LCOrbit.automatic-sharing",DISPATCH_QUEUE_SERIAL);});
     dispatch_async(queue,^{
-        // SideStore runs in a separate LiveProcess sandbox. Mirror enabled global
-        // tweaks into its dedicated App Group folder without per-plugin opt-in.
-        NSString *report=[LCOrbitTweakSync syncGlobalTweaksForSideStore];
+        NSString *report=FMSyncExplicitlySharedTweaksForSideStore();
         if(report.length) NSLog(@"[LCFloatingMenu] %@",report);
         if([LCOrbitTweakSync automaticSyncEnabled])
             [LCOrbitTweakSync syncAutomaticallyIfNeeded];
@@ -6709,14 +6767,19 @@ static BOOL sHasAttemptedAutoLaunch=NO;
 }
 - (void)openBuiltinSideStore {
     [self persistAppsScroll];
-    NSError *error=nil;
-    if(![LCOrbitGuestService launchBuiltInSideStoreWithError:&error]) {
-        FMLog(@"sidestore-failed",error.domain?:@"unknown");
-        NSString *title=error.code==LCOrbitGuestErrorSideStoreMissing?@"SideStore 不可用":@"切换失败";
-        [self showMessage:title details:error.localizedDescription?:@"SideStore 启动失败"];
-        return;
-    }
-    FMLog(@"sidestore-launch",@"one-shot builtinSideStore selected token");
+    __weak typeof(self) weakSelf=self;
+    FMSyncSharedTweaks(^{
+        typeof(self) manager=weakSelf;
+        if(!manager) return;
+        NSError *error=nil;
+        if(![LCOrbitGuestService launchBuiltInSideStoreWithError:&error]) {
+            FMLog(@"sidestore-failed",error.domain?:@"unknown");
+            NSString *title=error.code==LCOrbitGuestErrorSideStoreMissing?@"SideStore 不可用":@"切换失败";
+            [manager showMessage:title details:error.localizedDescription?:@"SideStore 启动失败"];
+            return;
+        }
+        FMLog(@"sidestore-launch",@"one-shot builtinSideStore selected token");
+    });
 }
 - (void)compactReturnHome {
     // Compact mode has one explicit Home action. Never treat it as a
