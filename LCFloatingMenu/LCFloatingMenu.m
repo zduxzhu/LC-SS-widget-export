@@ -300,7 +300,7 @@ static void FMSyncSharedTweaks(void (^completion)(void)) {
         // SideStore runs in a separate LiveProcess sandbox. Mirror enabled global
         // tweaks into its dedicated App Group folder without per-plugin opt-in.
         NSString *report=[LCOrbitTweakSync syncGlobalTweaksForSideStore];
-        if(report.length) FMLog(@"sidestore-global-tweaks",report);
+        if(report.length) NSLog(@"[LCFloatingMenu] %@",report);
         if([LCOrbitTweakSync automaticSyncEnabled])
             [LCOrbitTweakSync syncAutomaticallyIfNeeded];
         if(completion) dispatch_async(dispatch_get_main_queue(),completion);
