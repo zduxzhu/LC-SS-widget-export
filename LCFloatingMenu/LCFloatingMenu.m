@@ -26,6 +26,7 @@
 #import <math.h>
 #import <stdlib.h>
 #import <string.h>
+#import <stdio.h>
 #import <sys/stat.h>
 #import <unistd.h>
 
@@ -357,10 +358,12 @@ static void FMSyncSharedTweaks(void (^completion)(void)) {
     static dispatch_once_t once;
     dispatch_once(&once,^{queue=dispatch_queue_create("LCOrbit.automatic-sharing",DISPATCH_QUEUE_SERIAL);});
     dispatch_async(queue,^{
-        NSString *report=FMSyncExplicitlySharedTweaksForSideStore();
-        if(report.length) NSLog(@"[LCFloatingMenu] %@",report);
+        // Preserve the existing per-plugin auto-share behavior first, then
+        // mirror the final shared directory for SideStore.
         if([LCOrbitTweakSync automaticSyncEnabled])
             [LCOrbitTweakSync syncAutomaticallyIfNeeded];
+        NSString *report=FMSyncExplicitlySharedTweaksForSideStore();
+        if(report.length) NSLog(@"[LCFloatingMenu] %@",report);
         if(completion) dispatch_async(dispatch_get_main_queue(),completion);
     });
 }
